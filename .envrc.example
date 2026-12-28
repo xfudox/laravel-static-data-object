@@ -1,0 +1,3 @@
+# Copy this file to .envrc and replace the placeholder value.
+# Required for GitLab CLI operations. Never commit the real token.
+export GITLAB_TOKEN="glpat-placeholder-token"

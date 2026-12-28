@@ -1,0 +1,14 @@
+# AI Agent Custom Context wiring
+AGENTS.md
+CLAUDE.md
+.claude/
+.gemini/
+.agents/
+.envrc
+
+# Package dependencies and tooling
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/

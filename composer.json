@@ -1,0 +1,57 @@
+{
+    "name": "laravel-utils1/static-data-object",
+    "description": "Static data object package for Laravel.",
+    "keywords": [
+        "data-object",
+        "laravel",
+        "static-data"
+    ],
+    "license": "MIT",
+    "type": "library",
+    "homepage": "https://github.com/xfudox/laravel-static-data-object",
+    "support": {
+        "issues": "https://github.com/xfudox/laravel-static-data-object/issues",
+        "source": "https://github.com/xfudox/laravel-static-data-object"
+    },
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "brianium/paratest": "^7.8",
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.33",
+        "orchestra/testbench": "^10.15|^11.5",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "LaravelUtils\\StaticDataObject\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "LaravelUtils\\StaticDataObject\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "LaravelUtils\\StaticDataObject\\StaticDataObjectServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+        "coverage": "@php vendor/bin/phpunit --coverage-text --coverage-clover=build/coverage.xml",
+        "lint": "pint --test",
+        "test": "@php vendor/bin/paratest",
+        "test:compatibility": "@php vendor/bin/phpunit --testsuite Compatibility",
+        "test:unit": "@php vendor/bin/paratest --testsuite Unit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

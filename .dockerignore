@@ -1,0 +1,15 @@
+.git
+.gitignore
+.agents
+.claude-personal
+.freebuff
+.envrc
+.env
+AGENTS.md
+CLAUDE.md
+vendor
+composer.lock
+build
+.phpunit.cache
+.phpunit.result.cache
+work-projects
