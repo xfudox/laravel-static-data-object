@@ -1,0 +1,84 @@
+stages:
+  - lint
+  - test
+  - coverage
+
+# This package has no build or deploy target, so the pipeline stops at coverage.
+
+default:
+  image: php:8.4-cli-bookworm
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends git unzip
+    - rm -rf /var/lib/apt/lists/*
+    - curl -sS https://getcomposer.org/download/2.9.5/composer.phar -o /usr/local/bin/composer
+    - chmod +x /usr/local/bin/composer
+    - composer --version
+
+lint:
+  stage: lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - composer update --no-interaction --prefer-dist
+    - composer lint
+    - composer analyse
+
+.test:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - composer require --no-interaction --no-update "illuminate/support:^${LARAVEL_VERSION}"
+    - composer require --no-interaction --no-update --dev "orchestra/testbench:${TESTBENCH_VERSION}"
+    - composer update --no-interaction --prefer-dist
+    - composer test
+
+test-laravel-12:
+  extends: .test
+  variables:
+    LARAVEL_VERSION: "12"
+    TESTBENCH_VERSION: "^10.15"
+
+test-laravel-13:
+  extends: .test
+  variables:
+    LARAVEL_VERSION: "13"
+    TESTBENCH_VERSION: "^11.5"
+
+coverage:
+  stage: coverage
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+  before_script:
+    - !reference [default, before_script]
+    - pecl install pcov
+    - docker-php-ext-enable pcov
+  script:
+    - composer update --no-interaction --prefer-dist
+    - composer coverage
+    - |
+      php -r '
+      $xml = simplexml_load_file("build/coverage.xml");
+      if ($xml === false) {
+          fwrite(STDERR, "Coverage report not found.\n");
+          exit(0);
+      }
+      $metrics = $xml->project->metrics;
+      $statements = (int) $metrics["statements"];
+      $covered = (int) $metrics["coveredstatements"];
+      if ($statements === 0) {
+          echo "No executable statements to cover.\n";
+          exit(0);
+      }
+      $percent = ($covered / $statements) * 100;
+      printf("Line coverage: %.2f%%\n", $percent);
+      if ($percent < 80.0) {
+          echo "Coverage is below the 80% threshold.\n";
+      }
+      '
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - build/coverage.xml
