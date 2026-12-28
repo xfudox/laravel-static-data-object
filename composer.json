@@ -1,5 +1,5 @@
 {
-    "name": "laravel-utils1/static-data-object",
+    "name": "xfudox/laravel-static-data-object",
     "description": "Static data object package for Laravel.",
     "keywords": [
         "data-object",
