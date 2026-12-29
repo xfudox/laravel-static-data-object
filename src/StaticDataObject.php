@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace LaravelUtils\StaticDataObject;
 
 use JsonException;
+use LaravelUtils\StaticDataObject\Casts\CastResolver;
+use LaravelUtils\StaticDataObject\Casts\CastRule;
+use LaravelUtils\StaticDataObject\Casts\ValueCaster;
 use LaravelUtils\StaticDataObject\Exceptions\DataFileNotFoundException;
 use LaravelUtils\StaticDataObject\Exceptions\DuplicatePrimaryKeyException;
 use LaravelUtils\StaticDataObject\Exceptions\InvalidDataFileException;
+use ReflectionClass;
 use ReflectionObject;
+use ReflectionProperty;
 
 abstract class StaticDataObject
 {
@@ -21,6 +26,13 @@ abstract class StaticDataObject
      * Name of the field that identifies each entry.
      */
     protected static string $primaryKey = 'id';
+
+    /**
+     * Casts that override the declared property type, keyed by field name.
+     *
+     * @var array<string, mixed>
+     */
+    protected static array $casts = [];
 
     /**
      * Loaded instances, cached per child class.
@@ -93,6 +105,7 @@ abstract class StaticDataObject
 
         $path = static::resolvePath();
         $entries = self::decode(self::readFile($path), $path);
+        $rules = self::castRules();
         $byKey = [];
         $all = [];
 
@@ -138,6 +151,7 @@ abstract class StaticDataObject
             }
 
             /** @var array<string, mixed> $entry */
+            $entry = self::castEntry($entry, $rules, $index, $path);
             $object = new static($entry);
             $byKey[$key] = $object;
             $all[] = $object;
@@ -147,6 +161,47 @@ abstract class StaticDataObject
             'byKey' => $byKey,
             'all' => $all,
         ];
+    }
+
+    /**
+     * @return array<string, CastRule>
+     */
+    private static function castRules(): array
+    {
+        $reflection = new ReflectionClass(static::class);
+        $rules = [];
+
+        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic() || $property->getName() === static::$primaryKey) {
+                continue;
+            }
+
+            $rule = CastResolver::resolve($property, static::$casts);
+
+            if ($rule !== null) {
+                $rules[$property->getName()] = $rule;
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     * @param  array<string, CastRule>  $rules
+     * @return array<string, mixed>
+     */
+    private static function castEntry(array $entry, array $rules, int $index, string $path): array
+    {
+        foreach ($rules as $field => $rule) {
+            if (! array_key_exists($field, $entry)) {
+                continue;
+            }
+
+            $entry[$field] = ValueCaster::cast($entry[$field], $rule, $field, $index, $path);
+        }
+
+        return $entry;
     }
 
     private static function readFile(string $path): string

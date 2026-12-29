@@ -29,6 +29,84 @@ Laravel discovers the package service provider automatically.
 
 The package registers `LaravelUtils\StaticDataObject\StaticDataObjectServiceProvider` through Laravel package discovery. The provider is available after installation and needs no configuration.
 
+### Data classes
+
+Extend `StaticDataObject` for each data set. Set the data file and the public properties that match the JSON fields:
+
+```php
+use LaravelUtils\StaticDataObject\StaticDataObject;
+
+final class Country extends StaticDataObject
+{
+    protected static string $dataFile = 'geo/countries.json';
+
+    public string $id;
+
+    public string $name;
+}
+```
+
+Read one entry with `Country::get('it')`, or all entries with `Country::all()`.
+
+### Casting
+
+The declared type of each public property is the cast rule. The package converts the JSON value to that type when it loads the file:
+
+```php
+use Carbon\CarbonImmutable;
+
+final class Country extends StaticDataObject
+{
+    protected static string $dataFile = 'geo/countries.json';
+
+    public string $id;
+
+    public string $name;
+
+    public bool $isMember;
+
+    public int $population;
+
+    public ?CarbonImmutable $joinedAt;
+
+    public CountryRegion $region;
+}
+```
+
+Supported types:
+
+| Property type | Result |
+| :--- | :--- |
+| `bool` | `true`, `false`, `0`, `1`, `"0"` or `"1"` |
+| `int` | a JSON integer |
+| `float` | a JSON number, integer or float |
+| `string` | a JSON string |
+| `Carbon\CarbonImmutable`, `Carbon\Carbon`, `DateTimeImmutable`, `DateTime` | a date object, built with the declared class |
+| a backed enum class | the matching enum case |
+| any other type, or no declared type | the raw JSON value |
+
+A cast is strict on JSON types. A JSON string such as `"42"` is not accepted for an `int` property. A `null` gives `null` only when the property allows `null`.
+
+Add a `$casts` list to a data class when the property type is not enough, for example on a `mixed` property:
+
+```php
+final class Country extends StaticDataObject
+{
+    protected static array $casts = [
+        'active' => 'boolean',
+        'region' => CountryRegion::class,
+    ];
+
+    public mixed $active;
+
+    public mixed $region;
+}
+```
+
+Cast names: `boolean`, `integer`, `float`, `double`, `string`, `date`, `datetime`, or the class name of a backed enum or a date class. A `date` cast gives a `CarbonImmutable`.
+
+A value that cannot be cast stops the load with `LaravelUtils\StaticDataObject\Exceptions\InvalidCastException`. The message names the file, the entry, the field and the expected type. The primary key keeps the raw JSON value.
+
 ## Testing
 
 Install the development dependencies and run the test suite:
