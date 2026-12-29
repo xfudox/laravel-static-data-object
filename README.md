@@ -48,6 +48,63 @@ final class Country extends StaticDataObject
 
 Read one entry with `Country::get('it')`, or all entries with `Country::all()`.
 
+### Complete example
+
+Put a JSON data file in the data directory. By default, the directory is `base_path('static-data')`:
+
+```text
+static-data/
+└── geo/
+    └── countries.json
+```
+
+```json
+[
+  { "id": "it", "name": "Italy", "population": 58989000, "isMember": true },
+  { "id": "fr", "name": "France", "population": 68170000, "isMember": true },
+  { "id": "ch", "name": "Switzerland", "population": 8960000, "isMember": false }
+]
+```
+
+Define the data class that matches the JSON fields:
+
+```php
+use LaravelUtils\StaticDataObject\StaticDataObject;
+
+final class Country extends StaticDataObject
+{
+    protected static string $dataFile = 'geo/countries.json';
+
+    public string $id;
+
+    public string $name;
+
+    public int $population;
+
+    public bool $isMember;
+}
+```
+
+Then read the data:
+
+```php
+$italy = Country::get('it');
+
+$italy->name; // "Italy"
+
+Country::get('de'); // null
+
+$countries = Country::all(); // list of Country objects, in file order
+```
+
+Change the data directory with the `STATIC_DATA_OBJECT_PATH` environment variable. You can also publish the config file and edit `path`:
+
+```bash
+php artisan vendor:publish --tag=static-data-object-config
+```
+
+For the full guide, with every cast, custom primary keys, error handling, caching, and multiple data sets, see [docs/EXAMPLES.md](docs/EXAMPLES.md).
+
 ### Casting
 
 The declared type of each public property is the cast rule. The package converts the JSON value to that type when it loads the file:
